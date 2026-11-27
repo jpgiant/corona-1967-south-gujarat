@@ -38,12 +38,13 @@ avg_tile_kb = 12          # measured on a 3-plate test (WebP q75); only used by 
 [aoi]
 # Clip the web tiles to the study area (step 3b). Plate COGs and mosaic_cog.tif stay full coverage.
 enabled    = true
-boundaries = "../boundaries/geoBoundaries-IND-ADM2.geojson"  # relative to pipeline/; any district polygons work
-name_field = "shapeName"                                      # attribute holding the district name
+boundaries = 'D:\Computer Science\GIS, Spatial Analytics snd Remote Sensing\QGIS\datasets\survey_of_india\State_District_Subdistrict_PAN INDIA\District_Subdistrict_PAN INDIA\District Boundary.shp'  # Survey of India districts; single quotes keep backslashes literal
+name_field = "DISTRICT"   # SOI column with the district name (SURAT, TAPI, VALSAD, NAVSARI, DANGS, DAMAN, DADRA AND NAGAR HAVELI)
 districts  = ["Surat", "Tapi", "Valsad", "Navsari", "The Dangs", "Daman", "Dadra and Nagar Haveli"]
 land_buffer_m = 2000    # keep this strip of neighbouring districts' land along the AOI border
 sea_buffer_m  = 10000   # keep sea, estuaries and the 1967 coastline this far out from the AOI
 simplify_m    = 25      # smooth the cut edge (metres); boundary data is not more accurate than this
+min_hole_km2  = 25      # fill holes smaller than this (neighbour land poking into the AOI); 0 = keep all holes
 
 [aoi.aliases]           # other spellings found in boundary datasets (matching ignores case, "The", "&")
 "The Dangs" = ["Dang", "Dangs", "Dangs (Ahwa)"]

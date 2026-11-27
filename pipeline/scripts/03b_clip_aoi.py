@@ -42,7 +42,8 @@ def norm(name):
     return re.sub(r"[^a-z]", "", n)
 
 
-def mosaic_extent_wgs84(cfg):
+def mosaic_extent(cfg, target):
+    """Mosaic bounding box as a polygon in the target CRS (e.g. the boundary file's own CRS)."""
     ds = gdal.Open(str(out(cfg, "mosaic.vrt")))
     gt = ds.GetGeoTransform()
     x0, y1 = gt[0], gt[3]
@@ -52,8 +53,9 @@ def mosaic_extent_wgs84(cfg):
         ring.AddPoint_2D(x, y)
     box = ogr.Geometry(ogr.wkbPolygon)
     box.AddGeometry(ring)
+    box.Segmentize(5000)                  # (in place) extra vertices so the box bends correctly when reprojected
     box.AssignSpatialReference(WEBM)
-    box.TransformTo(WGS84)
+    box.TransformTo(target)
     return box
 
 
@@ -79,22 +81,23 @@ def load_districts(cfg, a):
         for alias in [d] + a.get("aliases", {}).get(d, []):
             wanted[norm(alias)] = d
 
-    extent = mosaic_extent_wgs84(cfg)
     src = ogr.Open(str(path))
     lyr = src.GetLayer(0)
-    lyr.SetSpatialFilter(extent)          # only districts that touch the mosaic
     src_srs = lyr.GetSpatialRef()
     if src_srs is None:
         src_srs = WGS84                   # GeoJSON without a crs member is WGS84 by definition
     else:
         src_srs = src_srs.Clone()
         src_srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    # the filter box must be in the FILE's CRS (OGR does not reproject it), e.g. SOI's Lambert metres
+    lyr.SetSpatialFilter(mosaic_extent(cfg, src_srs))   # only districts that touch the mosaic
     to_utm = osr.CoordinateTransformation(src_srs, UTM43)
 
     aoi, others, seen = {}, [], []
     for f in lyr:
         name = f.GetField(a["name_field"]) or ""
         g = f.GetGeometryRef().Clone()
+        g.FlattenTo2D()                   # drop Z/M values (SOI file has M): not needed, keeps output small
         g.Transform(to_utm)
         if not g.IsValid():
             g = g.Buffer(0)               # repair self-intersections
@@ -106,11 +109,33 @@ def load_districts(cfg, a):
             others.append(g)
 
     missing = [d for d in a["districts"] if d not in aoi]
-    print("Districts touching the mosaic:", ", ".join(sorted(set(seen))))
+    print(f"{len(seen)} districts touch the mosaic:", ", ".join(sorted(set(seen))))
     if missing:
         sys.exit(f"Not found in {path.name}: {missing}. Add the spelling shown above to "
                  f"[aoi].aliases in config.toml and re-run.")
     return aoi, others
+
+
+def fill_small_holes(geom, min_area):
+    """Fill holes (interior rings) smaller than min_area m2: a neighbour's land poking into the AOI
+    would otherwise leave a small see-through hole in the mosaic."""
+    polys = [geom] if geom.GetGeometryType() in (ogr.wkbPolygon, ogr.wkbPolygon25D) else \
+            [geom.GetGeometryRef(i) for i in range(geom.GetGeometryCount())]
+    out_polys, filled = [], 0
+    for poly in polys:
+        new = ogr.Geometry(ogr.wkbPolygon)
+        for r in range(poly.GetGeometryCount()):
+            ring = poly.GetGeometryRef(r).Clone()
+            as_poly = ogr.Geometry(ogr.wkbPolygon)
+            as_poly.AddGeometry(ring)
+            if r > 0 and as_poly.GetArea() < min_area:
+                filled += 1
+                continue                  # drop the hole = fill it
+            new.AddGeometry(ring)
+        out_polys.append(new)
+    if filled:
+        print(f"Filled {filled} small hole(s) inside the AOI")
+    return union(out_polys)
 
 
 def build_aoi(aoi, others, a):
@@ -120,10 +145,16 @@ def build_aoi(aoi, others, a):
     other_land = other_land.Difference(core.Buffer(land))  # give back the border strip
     keep = core.Buffer(sea).Difference(other_land)
     keep = keep.SimplifyPreserveTopology(simp)
-    # drop specks smaller than 1 km2 (left-overs where polygons nearly meet)
+    # keep only pieces attached to the AOI districts: drops specks and stray islands that fall in
+    # gaps of the boundary data (e.g. a void inside a neighbouring district)
     if keep.GetGeometryType() in (ogr.wkbMultiPolygon, ogr.wkbMultiPolygon25D):
         parts = [keep.GetGeometryRef(i).Clone() for i in range(keep.GetGeometryCount())]
-        keep = union([p for p in parts if p.GetArea() >= 1e6])
+        attached = [p for p in parts if p.Intersects(core) and p.GetArea() >= 1e6]
+        dropped = len(parts) - len(attached)
+        if dropped:
+            print(f"Dropped {dropped} detached piece(s) not touching the AOI districts")
+        keep = union(attached)
+    keep = fill_small_holes(keep, a.get("min_hole_km2", 25) * 1e6)
     print(f"AOI districts {core.GetArea() / 1e6:,.0f} km2 -> clip area {keep.GetArea() / 1e6:,.0f} km2 "
           f"(land strip {land} m, sea strip {sea} m)")
     return core, keep
