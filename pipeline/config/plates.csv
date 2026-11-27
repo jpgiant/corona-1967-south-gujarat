@@ -1,0 +1,25 @@
+file_stem,plate,strip,usgs_entity,scan_part,include,gcp_margin_m,note
+DA172_a_preprocessed,DA172_a,DA172,DS1041-1083DA172,a,1,,
+DA172_b_preprocessed,DA172_b,DA172,DS1041-1083DA172,b,1,,Extract_DS103 is a duplicate (not exported)
+DA172_c_preprocessed,DA172_c,DA172,DS1041-1083DA172,c,1,,
+DA172_d_preprocessed,DA172_d,DA172,DS1041-1083DA172,d,1,,
+DA173_one_a_preprocessed,one_a,DA173,DS1041-1083DA173,a,1,2500,
+DA173_one_b_preprocessed,one_b,DA173,DS1041-1083DA173,b,1,,
+DA173_one_c_preprocessed,one_c,DA173,DS1041-1083DA173,c,1,,
+DA173_one_d_preprocessed,one_d,DA173,DS1041-1083DA173,d,1,,kept instead of DA173_d_preprocessed
+DA174_two_a_preprocessed,two_a,DA174,DS1041-1083DA174,a,1,,
+DA174_two_b_preprocessed,two_b,DA174,DS1041-1083DA174,b,1,,
+DA174_two_c_preprocessed,two_c,DA174,DS1041-1083DA174,c,1,,
+DA175_three_b_preprocessed,three_b,DA175,DS1041-1083DA175,c,1,,letter differs: three_b = DA175 part c
+DA175_three_c_preprocessed,three_c,DA175,DS1041-1083DA175,b,1,,letter differs: three_c = DA175 part b
+DA175_three_d_preprocessed,three_d,DA175,DS1041-1083DA175,a,1,2500,letter differs: three_d = DA175 part a
+DA176_four_a_preprocessed,four_a,DA176,DS1041-1083DA176,a,1,2500,
+DA176_four_b_preprocessed,four_b,DA176,DS1041-1083DA176,b,1,2500,
+DA176_four_c_preprocessed,four_c,DA176,DS1041-1083DA176,c,1,,
+DA177_five_a_preprocessed,five_a,DA177,DS1041-1083DA177,b,1,2500,letter differs: five_a = DA177 part b
+DA177_five_b_preprocessed,five_b,DA177,DS1041-1083DA177,c,1,,letter differs: five_b = DA177 part c
+DA178_six_b_preprocessed,six_b,DA178,DS1041-1083DA178,b,1,2500,
+DA178_six_c_preprocessed,six_c,DA178,DS1041-1083DA178,c,1,,
+DA179_seven_b_preprocessed,seven_b,DA179,DS1041-1083DA179,b,1,2500,seven_c excluded (Maharashtra only)
+DA180_preprocessed,DA180_b,DA180,DS1041-1083DA180,b,1,,was Extract_DS101
+DA181_b_preprocessed,DA181_b,DA181,DS1041-1083DA181,b,1,,

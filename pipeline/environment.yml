@@ -1,0 +1,9 @@
+name: corona
+channels: [conda-forge]
+dependencies:
+  - python=3.12
+  - gdal>=3.8      # brings the GDAL command-line tools and Python bindings
+  - numpy
+  - pip
+  - pip:
+      - pmtiles    # provides pmtiles-convert (MBTiles -> PMTiles)

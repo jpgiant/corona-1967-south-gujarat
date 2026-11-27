@@ -1,0 +1,51 @@
+# Paths are relative to the pipeline/ folder.
+[paths]
+export_dir = "../export_tif"      # GeoTIFFs exported from ArcGIS (read-only to this pipeline)
+out_dir    = "../web_out"         # everything the pipeline writes
+plates_csv = "config/plates.csv"  # which files to use + USGS IDs
+
+[gdal]
+cachemax_mb    = 2048   # GDAL block cache. 2 GB is safe on a 16 GB machine.
+warp_memory_mb = 1024   # working buffer per gdalwarp call
+threads        = "ALL_CPUS"
+
+[rectify]
+resampling     = "cubic"   # cubic keeps film grain crisper than bilinear
+dark_threshold = 8         # pixels <= this are treated as film border / no data when tracing the footprint
+collar_m       = 60        # shrink each footprint inward by this many metres (kills ragged edges)
+gcp_margin_m   = 1000      # keep this far beyond the outermost GCPs (polynomial is unreliable further out)
+plate_compress = "DEFLATE" # per-plate COGs are lossless archive copies
+
+[mosaic]
+max_zoom       = 16        # mosaic pixel size = zoom 16 (2.39 m in Web Mercator units, ~2.2 m on the ground here)
+tone_method    = "wallis"  # "wallis" = local brightness/contrast balancing (fixes drift inside plates); "histogram" = one lookup table per plate
+tone_radius_m  = 3000      # Wallis neighbourhood size; smaller = flatter, larger = keeps more natural light/dark areas
+tone_strength  = 0.85      # 0 = off, 1 = full
+tone_max_gain  = 2.0       # cap on contrast stretch (stops calm sea turning into noise)
+tone_target_mean = 128     # brightness every neighbourhood is balanced to (0-255)
+tone_target_sd   = 52      # contrast; higher = punchier. Remove both lines to use the plates' median (flatter)
+hist_reference = "pooled"  # "pooled" = average of all plates, or a file_stem to match everything to one plate
+hist_strength  = 0.8       # 0 = no matching, 1 = full matching
+stack_order    = "rmse"    # "rmse": best-fitting plates drawn on top; "csv": rows lower in plates.csv on top
+jpeg_quality   = 85
+
+[tiles]
+min_zoom = 8
+format   = "WEBP"          # WEBP keeps transparency outside the footprints; JPEG would paint it black
+quality  = 85
+avg_tile_kb = 12          # measured on a 3-plate test (WebP q75); only used by the step-1 estimate
+
+[aoi]
+# Clip the web tiles to the study area (step 3b). Plate COGs and mosaic_cog.tif stay full coverage.
+enabled    = true
+boundaries = "../boundaries/geoBoundaries-IND-ADM2.geojson"  # relative to pipeline/; any district polygons work
+name_field = "shapeName"                                      # attribute holding the district name
+districts  = ["Surat", "Tapi", "Valsad", "Navsari", "The Dangs", "Daman", "Dadra and Nagar Haveli"]
+land_buffer_m = 2000    # keep this strip of neighbouring districts' land along the AOI border
+sea_buffer_m  = 10000   # keep sea, estuaries and the 1967 coastline this far out from the AOI
+simplify_m    = 25      # smooth the cut edge (metres); boundary data is not more accurate than this
+
+[aoi.aliases]           # other spellings found in boundary datasets (matching ignores case, "The", "&")
+"The Dangs" = ["Dang", "Dangs", "Dangs (Ahwa)"]
+"Valsad" = ["Bulsar"]
+"Dadra and Nagar Haveli" = ["Dadra Nagar Haveli", "Dadra and Nagar Haveli and Daman and Diu"]
