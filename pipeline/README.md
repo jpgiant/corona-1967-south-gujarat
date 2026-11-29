@@ -13,22 +13,12 @@ Turns the ArcGIS Pro exports in `../export_tif` into web-ready layers:
 
 Nothing in `export_tif`, the `.gdb` or the `.aprx` is modified.
 
-## Setup (once, Windows)
+## Environment and execution
 
-```bat
-conda env create -f environment.yml
-conda activate corona
-```
-
-## Run
-
-```bat
-cd pipeline
-run_all.bat
-```
-or step by step: `python scripts\01_inventory.py`, then `02_rectify.py`, `03_mosaic.py`, `03b_clip_aoi.py`, `04_tiles.py`, `05_places.py`.
+Dependencies are pinned in `environment.yml` (conda-forge: Python 3.12, GDAL ≥ 3.8, NumPy, pmtiles).
+`run_all.bat` runs steps 1–4 in order; steps 3b and 5 can also run on their own.
 Step 2 is resumable: finished plates are skipped. Settings are in `config/config.toml`;
-which files are used (and their USGS IDs) is in `config/plates.csv` (set `include` to 0 to drop one).
+the plate list (with USGS entity IDs and an `include` flag) is in `config/plates.csv`.
 
 Memory: GDAL's cache is capped at 2 GB and each warp uses a 1 GB buffer; 16 GB RAM is sufficient.
 Disk: allow ~10 GB free for `web_out` (temp files are deleted per plate).
@@ -41,18 +31,18 @@ Plate COGs and `mosaic_cog.tif` keep full coverage.
 
 1. District boundaries: Survey of India district polygons (shapefile). Path and name field are set in
    `config.toml` `[aoi]`; other datasets work if their spellings are added to `[aoi.aliases]`.
-2. `python scripts\03b_clip_aoi.py --check` builds only the outline (`web_out\aoi\aoi_wgs84.geojson`) for inspection in a GIS.
-3. `python scripts\03b_clip_aoi.py`, then `python scripts\04_tiles.py`.
+2. A `--check` mode builds only the outline (`web_out\aoi\aoi_wgs84.geojson`) for inspection in a GIS
+   before the mosaic is clipped; step 4 then tiles the clipped mosaic.
 
 Rule: other districts' land is removed except a `land_buffer_m` strip along the border; sea within
 `sea_buffer_m` of the AOI is kept, because the 1967 coast and estuaries differ from today's boundaries.
 
 ## Step 5: place names (search + labels)
 
-`python scripts\05_places.py` downloads named places from OpenStreetMap (Overpass API) once,
+`05_places.py` downloads named places from OpenStreetMap (Overpass API) once,
 keeps those inside `web_out/aoi/aoi_wgs84.geojson`, and writes `web_out/places.geojson`
-(`name`, `place`, optional `name_local`). The raw download is cached in `web_out/osm_places_raw.json`;
-use `--refresh` to download again. Data © OpenStreetMap contributors (ODbL).
+(`name`, `place`, optional `name_local`). The raw response is cached in `web_out/osm_places_raw.json`
+so the public Overpass server is queried only once. Data © OpenStreetMap contributors (ODbL).
 
 ## Why step 2 exists: the exports are not rectified yet
 

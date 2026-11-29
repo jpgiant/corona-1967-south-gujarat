@@ -8,16 +8,16 @@ cloud-native tile archive. A browser-only swipe viewer compares it with present-
 
 ![Surat in 1967 (left, CORONA) and today (right, Esri World Imagery)](docs/viewer-surat.png)
 
-_Surat: the compact 1967 city on the Tapi (left) against today's built-up spread (right)._
+*Surat: the compact 1967 city on the Tapi (left) against today's built-up spread (right).*
 
-|                |                                                                                               |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| Source film    | 24 scanned plates, USGS mission DS1041 (strips DA172–DA181), 5.2 GB as exported               |
-| Georeferencing | 852 GCPs (22–61 per plate), 3rd-order polynomial, **median RMSE 6.3 m** (3.6–10.2 m)          |
-| Study area     | 7 districts / UTs, 14,956 km² (18,326 km² incl. coast and border buffer)                      |
-| Web product    | 1 PMTiles file, 72,225 WebP tiles, zoom 8–16, **1.07 GB**                                     |
-| Serving        | Static files only: Cloudflare R2 (tiles) + Cloudflare Pages (app). No tile server, no backend |
-| Running cost   | **$0** (all within free tiers)                                                                |
+| | |
+|---|---|
+| Source film | 24 scanned plates, USGS mission DS1041 (strips DA172–DA181), 5.2 GB as exported |
+| Georeferencing | 852 GCPs (22–61 per plate), 3rd-order polynomial, **median RMSE 6.3 m** (3.6–10.2 m) |
+| Study area | 7 districts / UTs, 14,956 km² (18,326 km² incl. coast and border buffer) |
+| Web product | 1 PMTiles file, 72,225 WebP tiles, zoom 8–16, **1.07 GB** |
+| Serving | Static files only: Cloudflare R2 (tiles) + Cloudflare Pages (app). No tile server, no backend |
+| Running cost | **$0** (all within free tiers) |
 
 ---
 
@@ -42,7 +42,7 @@ _Surat: the compact 1967 city on the Tapi (left) against today's built-up spread
 
 ## 1. Architecture
 
-### Build time
+### Build time (offline, on one 16 GB Windows laptop)
 
 ```mermaid
 flowchart LR
@@ -107,12 +107,12 @@ HTTP **range request** against a plain file in object storage. There is no tile 
 
 ## 2. Data sources and licences
 
-| Layer               | Source                                                                        | Licence / terms                                                                    | How it is used                                                                       |
-| ------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1967 imagery        | USGS EarthExplorer, Declassified Satellite Imagery 1 (CORONA), mission DS1041 | Public domain (US Government)                                                      | Georeferenced, tiled, hosted on R2. Credit: U.S. Geological Survey                   |
-| Present-day imagery | Esri World Imagery (Maxar, Earthstar Geographics, GIS User Community)         | Esri Location Platform terms, free tier                                            | **Streamed only**, never downloaded or re-hosted. Credit "Powered by Esri" + sources |
-| District boundaries | Survey of India, Administrative Boundary Database (ABDB)                      | SoI Geospatial Data Guidelines allow digital display; redistribution terms unclear | AOI cutline (build time) and **display-only** outline layer; no download offered     |
-| Place names         | OpenStreetMap (`place=*` nodes)                                               | ODbL                                                                               | Search + labels. Credit: © OpenStreetMap contributors                                |
+| Layer | Source | Licence / terms | How it is used |
+|---|---|---|---|
+| 1967 imagery | USGS EarthExplorer, Declassified Satellite Imagery 1 (CORONA), mission DS1041 | Public domain (US Government) | Georeferenced, tiled, hosted on R2. Credit: U.S. Geological Survey |
+| Present-day imagery | Esri World Imagery (Maxar, Earthstar Geographics, GIS User Community) | Esri Location Platform terms, free tier | **Streamed only**, never downloaded or re-hosted. Credit "Powered by Esri" + sources |
+| District boundaries | Survey of India, Administrative Boundary Database (ABDB) | SoI Geospatial Data Guidelines allow digital display; redistribution terms unclear | AOI cutline (build time) and **display-only** outline layer; no download offered |
+| Place names | OpenStreetMap (`place=*` nodes) | ODbL | Search + labels. Credit: © OpenStreetMap contributors |
 
 ---
 
@@ -120,13 +120,13 @@ HTTP **range request** against a plain file in object storage. There is no tile 
 
 Every dataset is used in the CRS that suits the operation, and converted only at the edges.
 
-| Data / operation                             | CRS                                               | Why                                                                                    |
-| -------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| ArcGIS GCPs, rectified plates, mosaic, tiles | **EPSG:3857** Web Mercator                        | The tile grid of every web map; avoids a second resampling at tile time                |
-| Buffers, areas, hole filling (step 3b)       | **EPSG:32643** UTM 43N                            | Metric and locally conformal; 3857 overstates distances by 1/cos(φ) ≈ 7.5 % at 21.3° N |
-| SoI boundaries as delivered                  | Lambert Conformal Conic on WGS 84 (with M values) | Transformed on read; M dropped (`FlattenTo2D`)                                         |
-| GeoJSON for the web                          | **EPSG:4326** (RFC 7946, 6 decimals ≈ 0.1 m)      | Required by the GeoJSON spec and by MapLibre                                           |
-| What the visitor sees                        | EPSG:3857                                         | MapLibre renders 3857; lon/lat in the URL hash                                         |
+| Data / operation | CRS | Why |
+|---|---|---|
+| ArcGIS GCPs, rectified plates, mosaic, tiles | **EPSG:3857** Web Mercator | The tile grid of every web map; avoids a second resampling at tile time |
+| Buffers, areas, hole filling (step 3b) | **EPSG:32643** UTM 43N | Metric and locally conformal; 3857 overstates distances by 1/cos(φ) ≈ 7.5 % at 21.3° N |
+| SoI boundaries as delivered | Lambert Conformal Conic on WGS 84 (with M values) | Transformed on read; M dropped (`FlattenTo2D`) |
+| GeoJSON for the web | **EPSG:4326** (RFC 7946, 6 decimals ≈ 0.1 m) | Required by the GeoJSON spec and by MapLibre |
+| What the visitor sees | EPSG:3857 | MapLibre renders 3857; lon/lat in the URL hash |
 
 Ground pixel size vs nominal Web Mercator pixel size: zoom 16 = 2.39 m (3857 units) = **2.22 m on the ground** at 21.3° N.
 
@@ -153,7 +153,7 @@ Reads every export and its ESRI side file and records size, block layout, nodata
 RMSE, GCP coverage and the expected z16 tile count. Output: `inventory.csv`, `size_estimate.json`.
 
 Finding that shaped the whole pipeline: **the exported pixels were not rectified.** ArcGIS Pro's Georeference
-_Save_ stores the transform in `<file>.tif.aux.xml` and applies it on the fly. GDAL, QGIS and all web tools
+*Save* stores the transform in `<file>.tif.aux.xml` and applies it on the fly. GDAL, QGIS and all web tools
 ignore that block, so outside ArcGIS the plates sat at their raw positions (three of them near 0,0).
 
 ### Step 2: `02_rectify.py` (re-apply the GCPs in GDAL)
@@ -164,17 +164,17 @@ ignore that block, so outside ArcGIS the plates sat at their raw positions (thre
           ──trim to GCP hull + 1 km, minus 60 m collar──►  lossless COG + footprint
 ```
 
-- `corona/esri_xform.py` parses ESRI's `CompositeXform`, undoes the preceding affine steps, and hands the same
+* `corona/esri_xform.py` parses ESRI's `CompositeXform`, undoes the preceding affine steps, and hands the same
   GCPs to `gdalwarp` with the same polynomial order, so the result matches what ArcGIS displays.
-- The RMSE is recomputed independently (least squares on **normalised** coordinates; raw 3857 values cubed are
+* The RMSE is recomputed independently (least squares on **normalised** coordinates; raw 3857 values cubed are
   ~10²⁰ and wreck the conditioning).
-- The polynomial is only trusted inside the convex hull of the GCPs plus `gcp_margin_m` (1 km).
-- Output per plate: DEFLATE COG with overviews (archive quality) and a footprint polygon with plate, USGS
+* The polynomial is only trusted inside the convex hull of the GCPs plus `gcp_margin_m` (1 km).
+* Output per plate: DEFLATE COG with overviews (archive quality) and a footprint polygon with plate, USGS
   entity ID, scan part and RMSE.
 
 ### Step 3: `03_mosaic.py` (tone balancing and mosaic)
 
-Film plates differ in exposure and development, and brightness also drifts _inside_ a plate (lens fall-off,
+Film plates differ in exposure and development, and brightness also drifts *inside* a plate (lens fall-off,
 haze, land vs sea). A single histogram match per plate leaves seams, so the default is a **Wallis filter**
 (`corona/tone.py`), which normalises every neighbourhood to a common mean and contrast:
 
@@ -182,12 +182,12 @@ $$
 v' = (v - \mu_{local}) \cdot \min\!\left(\frac{\sigma_{target}}{\sigma_{local}},\; g_{max}\right) + \mu_{target}
 $$
 
-| Parameter                  | Value    | Effect                                                 |
-| -------------------------- | -------- | ------------------------------------------------------ |
-| `tone_radius_m`            | 3000 m   | Neighbourhood size (Gaussian); smaller = flatter       |
-| `tone_target_mean` / `_sd` | 128 / 52 | Common brightness and contrast                         |
-| `tone_max_gain`            | 2.0      | Stops calm sea being stretched into noise              |
-| `tone_strength`            | 0.85     | Blend with the original to keep some natural variation |
+| Parameter | Value | Effect |
+|---|---|---|
+| `tone_radius_m` | 3000 m | Neighbourhood size (Gaussian); smaller = flatter |
+| `tone_target_mean` / `_sd` | 128 / 52 | Common brightness and contrast |
+| `tone_max_gain` | 2.0 | Stops calm sea being stretched into noise |
+| `tone_strength` | 0.85 | Blend with the original to keep some natural variation |
 
 Local statistics are computed on a coarse preview and interpolated back in row strips, so memory stays bounded.
 Plates are stacked **lowest RMSE on top**, so where they overlap the better-fitted plate wins and seamlines follow
@@ -206,13 +206,13 @@ In words: keep the 7 districts, a 2 km strip of neighbouring land, and sea/estua
 coastline differs from today's boundaries). Then simplify (25 m), drop detached slivers (< 1 km²) and fill
 small holes (< 25 km²) where neighbouring land pokes in.
 
-| Result                                 | Value      |
-| -------------------------------------- | ---------- |
-| Districts read that touch the mosaic   | 20         |
-| AOI (7 units)                          | 14,956 km² |
-| Final cutline                          | 18,326 km² |
-| Detached pieces removed / holes filled | 1 / 1      |
-| Plates intersecting the AOI            | 24 of 24   |
+| Result | Value |
+|---|---|
+| Districts read that touch the mosaic | 20 |
+| AOI (7 units) | 14,956 km² |
+| Final cutline | 18,326 km² |
+| Detached pieces removed / holes filled | 1 / 1 |
+| Plates intersecting the AOI | 24 of 24 |
 
 The cutline is applied lazily through a VRT (`gdal.Warp(format="VRT", cutline=…, targetAlignedPixels=True)`),
 so no clipped copy of the 2 GB mosaic is written. `--check` builds only the outline for visual QA.
@@ -229,15 +229,15 @@ One Overpass query for `node["place"~"city|town|village|suburb|neighbourhood|qua
 inside the AOI's bounding box, then a point-in-polygon test against the exact cutline. The raw response is cached,
 so the output is reproducible and the public Overpass server is queried once.
 
-| Place type               | Count   |
-| ------------------------ | ------- |
-| city                     | 7       |
-| town                     | 25      |
-| village                  | 227     |
-| suburb                   | 15      |
-| hamlet                   | 20      |
-| locality / neighbourhood | 18      |
-| **total**                | **312** |
+| Place type | Count |
+|---|---|
+| city | 7 |
+| town | 25 |
+| village | 227 |
+| suburb | 15 |
+| hamlet | 20 |
+| locality / neighbourhood | 18 |
+| **total** | **312** |
 
 ---
 
@@ -257,42 +257,42 @@ xychart-beta
 <details>
 <summary>Per-plate table (24 plates)</summary>
 
-| Plate   | USGS entity      | GCPs | RMSE (m) | Max residual (m) | GCP coverage | Pixel (m, 3857) |
-| ------- | ---------------- | ---: | -------: | ---------------: | -----------: | --------------: |
-| DA172_a | DS1041-1083DA172 |   24 |      8.6 |             16.6 |         86 % |            3.22 |
-| DA172_b | DS1041-1083DA172 |   32 |      6.2 |             11.8 |         78 % |            2.66 |
-| DA172_c | DS1041-1083DA172 |   34 |      7.4 |             13.5 |         87 % |            2.68 |
-| DA172_d | DS1041-1083DA172 |   38 |      8.4 |             14.2 |         83 % |            3.04 |
-| one_a   | DS1041-1083DA173 |   26 |      5.2 |             12.1 |         48 % |            2.87 |
-| one_b   | DS1041-1083DA173 |   42 |      6.4 |             11.6 |         81 % |            3.57 |
-| one_c   | DS1041-1083DA173 |   31 |      9.5 |             16.4 |         85 % |            2.68 |
-| one_d   | DS1041-1083DA173 |   29 |      5.3 |             12.7 |         94 % |            2.88 |
-| two_a   | DS1041-1083DA174 |   37 |      6.0 |             14.3 |         63 % |            2.97 |
-| two_b   | DS1041-1083DA174 |   46 |      6.1 |             13.5 |         82 % |            2.71 |
-| two_c   | DS1041-1083DA174 |   33 |      6.8 |             12.0 |         82 % |            2.65 |
-| three_b | DS1041-1083DA175 |   32 |      5.9 |             11.1 |         83 % |            2.65 |
-| three_c | DS1041-1083DA175 |   41 |      5.7 |             13.6 |         80 % |            2.68 |
-| three_d | DS1041-1083DA175 |   22 |      3.6 |              7.4 |         28 % |            2.83 |
-| four_a  | DS1041-1083DA176 |   26 |      4.5 |             11.3 |         21 % |            2.82 |
-| four_b  | DS1041-1083DA176 |   44 |      5.6 |             11.2 |         72 % |            2.68 |
-| four_c  | DS1041-1083DA176 |   31 |      7.3 |             18.1 |         82 % |            2.63 |
-| five_a  | DS1041-1083DA177 |   61 |      5.7 |             11.0 |         68 % |            2.67 |
-| five_b  | DS1041-1083DA177 |   31 |      7.4 |             13.7 |         81 % |            2.67 |
-| six_b   | DS1041-1083DA178 |   44 |      6.0 |             14.4 |         72 % |            2.66 |
-| six_c   | DS1041-1083DA178 |   28 |     10.2 |             16.9 |         80 % |            2.68 |
-| seven_b | DS1041-1083DA179 |   53 |      8.9 |             18.1 |         80 % |            2.66 |
-| DA180_b | DS1041-1083DA180 |   34 |      6.9 |             13.6 |         83 % |            2.69 |
-| DA181_b | DS1041-1083DA181 |   33 |      9.9 |             18.6 |         85 % |            2.72 |
+| Plate | USGS entity | GCPs | RMSE (m) | Max residual (m) | GCP coverage | Pixel (m, 3857) |
+|---|---|---:|---:|---:|---:|---:|
+| DA172_a | DS1041-1083DA172 | 24 | 8.6 | 16.6 | 86 % | 3.22 |
+| DA172_b | DS1041-1083DA172 | 32 | 6.2 | 11.8 | 78 % | 2.66 |
+| DA172_c | DS1041-1083DA172 | 34 | 7.4 | 13.5 | 87 % | 2.68 |
+| DA172_d | DS1041-1083DA172 | 38 | 8.4 | 14.2 | 83 % | 3.04 |
+| one_a | DS1041-1083DA173 | 26 | 5.2 | 12.1 | 48 % | 2.87 |
+| one_b | DS1041-1083DA173 | 42 | 6.4 | 11.6 | 81 % | 3.57 |
+| one_c | DS1041-1083DA173 | 31 | 9.5 | 16.4 | 85 % | 2.68 |
+| one_d | DS1041-1083DA173 | 29 | 5.3 | 12.7 | 94 % | 2.88 |
+| two_a | DS1041-1083DA174 | 37 | 6.0 | 14.3 | 63 % | 2.97 |
+| two_b | DS1041-1083DA174 | 46 | 6.1 | 13.5 | 82 % | 2.71 |
+| two_c | DS1041-1083DA174 | 33 | 6.8 | 12.0 | 82 % | 2.65 |
+| three_b | DS1041-1083DA175 | 32 | 5.9 | 11.1 | 83 % | 2.65 |
+| three_c | DS1041-1083DA175 | 41 | 5.7 | 13.6 | 80 % | 2.68 |
+| three_d | DS1041-1083DA175 | 22 | 3.6 | 7.4 | 28 % | 2.83 |
+| four_a | DS1041-1083DA176 | 26 | 4.5 | 11.3 | 21 % | 2.82 |
+| four_b | DS1041-1083DA176 | 44 | 5.6 | 11.2 | 72 % | 2.68 |
+| four_c | DS1041-1083DA176 | 31 | 7.3 | 18.1 | 82 % | 2.63 |
+| five_a | DS1041-1083DA177 | 61 | 5.7 | 11.0 | 68 % | 2.67 |
+| five_b | DS1041-1083DA177 | 31 | 7.4 | 13.7 | 81 % | 2.67 |
+| six_b | DS1041-1083DA178 | 44 | 6.0 | 14.4 | 72 % | 2.66 |
+| six_c | DS1041-1083DA178 | 28 | 10.2 | 16.9 | 80 % | 2.68 |
+| seven_b | DS1041-1083DA179 | 53 | 8.9 | 18.1 | 80 % | 2.66 |
+| DA180_b | DS1041-1083DA180 | 34 | 6.9 | 13.6 | 83 % | 2.69 |
+| DA181_b | DS1041-1083DA181 | 33 | 9.9 | 18.6 | 85 % | 2.72 |
 
 </details>
 
-| Summary                        | Value                             |
-| ------------------------------ | --------------------------------- |
-| GCPs total / per plate         | 852 / 22–61 (median 33)           |
-| RMSE min / median / mean / max | 3.6 / 6.3 / 6.8 / 10.2 m          |
-| RMSE in pixels (at ~2.7 m)     | ≈ 1.3–3.8 px, median ≈ 2.3 px     |
-| Max single residual            | 18.6 m                            |
-| Rectified pixel size           | 2.63–3.57 m (3857), median 2.68 m |
+| Summary | Value |
+|---|---|
+| GCPs total / per plate | 852 / 22–61 (median 33) |
+| RMSE min / median / mean / max | 3.6 / 6.3 / 6.8 / 10.2 m |
+| RMSE in pixels (at ~2.7 m) | ≈ 1.3–3.8 px, median ≈ 2.3 px |
+| Max single residual | 18.6 m |
+| Rectified pixel size | 2.63–3.57 m (3857), median 2.68 m |
 
 **Cross-check against ArcGIS Pro.** For one plate, Pro reports a forward RMS of 4.945 in map units (3857).
 Scaled to the ground (× cos 21.3°) that is **4.6 m**, identical to the pipeline's independent recomputation.
@@ -300,7 +300,7 @@ This confirms the `.aux.xml` parser and the pixel-space GCP inversion.
 
 **Reading the numbers.** A median error of about 2 pixels is good for CORONA: the film is 60 years old,
 the camera is panoramic, and many 1967 features (field edges, tracks) no longer exist to match. Low RMSE on a plate
-with low coverage (`four_a`, `three_d`) means a good fit over a _small_ area, not a better plate: those plates are
+with low coverage (`four_a`, `three_d`) means a good fit over a *small* area, not a better plate: those plates are
 trimmed hard because the polynomial is not trusted outside the GCPs.
 
 ---
@@ -309,18 +309,18 @@ trimmed hard because the polynomial is not trusted outside the GCPs.
 
 ### Tile pyramid
 
-|      Zoom |      Tiles |          MB | Ground pixel at 21.3° N |
-| --------: | ---------: | ----------: | ----------------------: |
-|         8 |          4 |         0.0 |                   569 m |
-|         9 |          9 |         0.1 |                   285 m |
-|        10 |         24 |         0.2 |                   142 m |
-|        11 |         76 |         0.9 |                    71 m |
-|        12 |        264 |         3.6 |                    36 m |
-|        13 |        947 |        14.3 |                    18 m |
-|        14 |      3,541 |        57.5 |                   8.9 m |
-|        15 |     13,678 |       197.4 |                   4.4 m |
-|        16 |     53,682 |       794.7 |               **2.2 m** |
-| **total** | **72,225** | **1,068.7** |        avg 14.8 KB/tile |
+| Zoom | Tiles | MB | Ground pixel at 21.3° N |
+|---:|---:|---:|---:|
+| 8 | 4 | 0.0 | 569 m |
+| 9 | 9 | 0.1 | 285 m |
+| 10 | 24 | 0.2 | 142 m |
+| 11 | 76 | 0.9 | 71 m |
+| 12 | 264 | 3.6 | 36 m |
+| 13 | 947 | 14.3 | 18 m |
+| 14 | 3,541 | 57.5 | 8.9 m |
+| 15 | 13,678 | 197.4 | 4.4 m |
+| 16 | 53,682 | 794.7 | **2.2 m** |
+| **total** | **72,225** | **1,068.7** | avg 14.8 KB/tile |
 
 ```mermaid
 xychart-beta
@@ -336,30 +336,30 @@ MapLibre over-zooms z16 tiles for closer views.
 
 ### Effect of clipping to the study area
 
-|              | Full strips | Clipped to AOI | Change |
-| ------------ | ----------: | -------------: | -----: |
-| Tiles        |     115,204 |         72,225 |  −37 % |
-| PMTiles size |     1.54 GB |        1.07 GB |  −31 % |
+| | Full strips | Clipped to AOI | Change |
+|---|---:|---:|---:|
+| Tiles | 115,204 | 72,225 | −37 % |
+| PMTiles size | 1.54 GB | 1.07 GB | −31 % |
 
 ### Estimate vs actual
 
-|               |                  Step-1 estimate | Actual (full strips) |
-| ------------- | -------------------------------: | -------------------: |
-| Tiles         |                          111,659 |       115,204 (+3 %) |
-| Avg tile size | 12 KB (from a 3-plate test, q75) |        14.8 KB (q85) |
+| | Step-1 estimate | Actual (full strips) |
+|---|---:|---:|
+| Tiles | 111,659 | 115,204 (+3 %) |
+| Avg tile size | 12 KB (from a 3-plate test, q75) | 14.8 KB (q85) |
 
 The tile count was predicted within 3 % from footprints alone; the size gap comes from raising WebP quality from 75 to 85.
 
 ### Storage and running cost
 
-| Item                             | Size / usage                          | Free tier                                | Cost |
-| -------------------------------- | ------------------------------------- | ---------------------------------------- | ---- |
-| R2 storage (PMTiles + 3 GeoJSON) | ~1.1 GB                               | 10 GB / month                            | $0   |
-| R2 reads (Class B)               | ~15 range requests per screen         | 10 M / month                             | $0   |
-| R2 egress                        | any                                   | free (no egress fees)                    | $0   |
-| Cloudflare Pages                 | 6 static files                        | unlimited static requests                | $0   |
-| Esri basemap tiles               | ~10–20 per screen                     | Location Platform free monthly allowance | $0   |
-| Kept local only                  | plate COGs 4.8 GB, mosaic COG 1.95 GB |                                          |      |
+| Item | Size / usage | Free tier | Cost |
+|---|---|---|---|
+| R2 storage (PMTiles + 3 GeoJSON) | ~1.1 GB | 10 GB / month | $0 |
+| R2 reads (Class B) | ~15 range requests per screen | 10 M / month | $0 |
+| R2 egress | any | free (no egress fees) | $0 |
+| Cloudflare Pages | 6 static files | unlimited static requests | $0 |
+| Esri basemap tiles | ~10–20 per screen | Location Platform free monthly allowance | $0 |
+| Kept local only | plate COGs 4.8 GB, mosaic COG 1.95 GB | | |
 
 ---
 
@@ -369,37 +369,37 @@ Plain HTML/CSS/JS, no build step: [`viewer/`](viewer/). MapLibre GL JS 4.7 + the
 
 ![Full viewer: story panel, swipe handle, story pins, district lines and credits](docs/viewer-swipe.png)
 
-| Feature         | Implementation                                                                                                                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Swipe           | Two MapLibre maps stacked; the top (1967) map is cut with CSS `clip-path: inset(0 X% 0 0)` driven by a draggable, keyboard-accessible handle |
-| Fade            | Same stack, `opacity` on the top map from a range slider                                                                                     |
-| Sync            | `move` on either map → `jumpTo` on the other, guarded against feedback loops                                                                 |
-| 1967 layer      | `pmtiles://` source; bounds and initial view read from the archive header                                                                    |
-| Stories         | `stories.js`: title, text, center, zoom; pins as MapLibre markers on both maps                                                               |
-| Search          | Client-side prefix + substring match over 312 places (`places.geojson`), no geocoding service                                                |
-| Labels          | Symbol layer on the same gazetteer, filtered by place rank and zoom (`city/town` always, `village` ≥ z11, others ≥ z13)                      |
-| Boundaries      | `districts.geojson` as a dashed line layer                                                                                                   |
-| Shareable views | `hash: true` puts `#zoom/lat/lon` in the URL                                                                                                 |
-| Credits         | One fixed attribution line built from what is enabled in `config.js`                                                                         |
-| Phone layout    | CSS media query; stories become a bottom sheet with Previous / Next                                                                          |
+| Feature | Implementation |
+|---|---|
+| Swipe | Two MapLibre maps stacked; the top (1967) map is cut with CSS `clip-path: inset(0 X% 0 0)` driven by a draggable, keyboard-accessible handle |
+| Fade | Same stack, `opacity` on the top map from a range slider |
+| Sync | `move` on either map → `jumpTo` on the other, guarded against feedback loops |
+| 1967 layer | `pmtiles://` source; bounds and initial view read from the archive header |
+| Stories | `stories.js`: title, text, center, zoom; pins as MapLibre markers on both maps |
+| Search | Client-side prefix + substring match over 312 places (`places.geojson`), no geocoding service |
+| Labels | Symbol layer on the same gazetteer, filtered by place rank and zoom (`city/town` always, `village` ≥ z11, others ≥ z13) |
+| Boundaries | `districts.geojson` as a dashed line layer |
+| Shareable views | `hash: true` puts `#zoom/lat/lon` in the URL |
+| Credits | One fixed attribution line built from what is enabled in `config.js` |
+| Phone layout | CSS media query; stories become a bottom sheet with Previous / Next |
 
 Two choices worth calling out:
 
-- **Why not a single map with two layers?** MapLibre cannot clip one layer to a screen region. Two synced maps
+* **Why not a single map with two layers?** MapLibre cannot clip one layer to a screen region. Two synced maps
   with a CSS clip is the standard swipe technique, and each map keeps its own GPU context.
-- **Why a local gazetteer instead of Esri geocoding?** Results are guaranteed to be inside the 1967 coverage,
+* **Why a local gazetteer instead of Esri geocoding?** Results are guaranteed to be inside the 1967 coverage,
   search costs no quota, there is no network call per keystroke, and the API key stays basemaps-only.
 
 ---
 
 ## 8. Security model
 
-| Secret / control    | Where it lives                                                              | Protection                                                                                                                                                                                              |
-| ------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R2 API token        | `rclone.conf` in `%APPDATA%` (outside the repo)                             | Scoped to **Object Read & Write on one bucket**; never in git or chat                                                                                                                                   |
-| Esri API key        | `viewer/config.js` (git-ignored; template `config.example.js` is committed) | Public by nature (shipped to browsers). Protected by **referrer allow-list** (`https://southgujarat1967.pages.dev`, `https://*.southgujarat1967.pages.dev`, localhost) and **Basemaps-only privileges** |
-| R2 public read      | `r2.dev` URL + CORS                                                         | CORS allows only the site, localhost and pmtiles.io; methods GET/HEAD; headers `range`, `if-match`; exposes `etag`                                                                                      |
-| Repository contents | Whitelist `.gitignore` (`/*` then `!/pipeline/ !/viewer/ …`)                | Rasters, the `.gdb`, `.aprx`, `*.tif`, `*.pmtiles` can never be committed by accident                                                                                                                   |
+| Secret / control | Where it lives | Protection |
+|---|---|---|
+| R2 API token | `rclone.conf` in `%APPDATA%` (outside the repo) | Scoped to **Object Read & Write on one bucket**; never in git or chat |
+| Esri API key | `viewer/config.js` (git-ignored; template `config.example.js` is committed) | Public by nature (shipped to browsers). Protected by **referrer allow-list** (`https://southgujarat1967.pages.dev`, `https://*.southgujarat1967.pages.dev`, localhost) and **Basemaps-only privileges** |
+| R2 public read | `r2.dev` URL + CORS | CORS allows only the site, localhost and pmtiles.io; methods GET/HEAD; headers `range`, `if-match`; exposes `etag` |
+| Repository contents | Whitelist `.gitignore` (`/*` then `!/pipeline/ !/viewer/ …`) | Rasters, the `.gdb`, `.aprx`, `*.tif`, `*.pmtiles` can never be committed by accident |
 
 Note: Esri API keys embed their settings when generated; changing referrers requires **regenerating the key**
 and redeploying `config.js`.
@@ -408,51 +408,51 @@ and redeploying `config.js`.
 
 ## 9. Engineering decisions
 
-| Decision                                         | Alternatives considered                            | Why this one                                                                                                                                                       |
-| ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Re-apply ArcGIS GCPs in GDAL                     | Export "rectified" from Pro; re-pick GCPs in QGIS  | Same points + same model = identical result, scriptable and auditable, RMSE recomputed independently                                                               |
+| Decision | Alternatives considered | Why this one |
+|---|---|---|
+| Re-apply ArcGIS GCPs in GDAL | Export "rectified" from Pro; re-pick GCPs in QGIS | Same points + same model = identical result, scriptable and auditable, RMSE recomputed independently |
 | 3rd-order polynomial, trimmed to GCP hull + 1 km | Affine; thin-plate spline; full orthorectification | Affine can't model panoramic distortion; TPS passes exactly through every GCP and hides errors; orthorectification needs a CORONA camera model + DEM (future work) |
-| Wallis local tone balancing                      | Per-plate histogram matching                       | Brightness drifts _within_ plates; global matching left visible seams                                                                                              |
-| Stack plates by RMSE                             | File order; manual seamlines                       | Objective, reproducible, best data on top                                                                                                                          |
-| Clip in UTM, apply as a VRT cutline              | Clip in 3857; write a clipped GeoTIFF              | Correct metric buffers; no 2 GB intermediate file                                                                                                                  |
-| WebP tiles, q85, z8–16                           | JPEG; PNG; z17                                     | WebP keeps transparency at ~15 KB/tile; z17 adds size, not detail                                                                                                  |
-| PMTiles on object storage                        | MBTiles + tile server; COG + TiTiler               | No server to run; free egress; one file to upload and version                                                                                                      |
-| Cloudflare R2                                    | AWS S3; GitHub Pages / LFS                         | 10 GB free, **no egress fees**, S3-compatible (rclone)                                                                                                             |
-| Esri World Imagery, streamed                     | Sentinel-2 composite; Google                       | Sharp enough to compare with ~2.7 m film; free tier allows web apps with attribution; never re-hosted                                                              |
-| Direct upload to Pages                           | Git-connected Pages build                          | The key file is deliberately not in git                                                                                                                            |
-| Boundaries as a vector overlay                   | Burn into the raster tiles                         | Toggleable, crisp at every zoom, separately licensed, no re-tiling to change                                                                                       |
+| Wallis local tone balancing | Per-plate histogram matching | Brightness drifts *within* plates; global matching left visible seams |
+| Stack plates by RMSE | File order; manual seamlines | Objective, reproducible, best data on top |
+| Clip in UTM, apply as a VRT cutline | Clip in 3857; write a clipped GeoTIFF | Correct metric buffers; no 2 GB intermediate file |
+| WebP tiles, q85, z8–16 | JPEG; PNG; z17 | WebP keeps transparency at ~15 KB/tile; z17 adds size, not detail |
+| PMTiles on object storage | MBTiles + tile server; COG + TiTiler | No server to run; free egress; one file to upload and version |
+| Cloudflare R2 | AWS S3; GitHub Pages / LFS | 10 GB free, **no egress fees**, S3-compatible (rclone) |
+| Esri World Imagery, streamed | Sentinel-2 composite; Google | Sharp enough to compare with ~2.7 m film; free tier allows web apps with attribution; never re-hosted |
+| Direct upload to Pages | Git-connected Pages build | The key file is deliberately not in git |
+| Boundaries as a vector overlay | Burn into the raster tiles | Toggleable, crisp at every zoom, separately licensed, no re-tiling to change |
 
 ---
 
 ## 10. Pitfalls found along the way
 
-| Symptom                                          | Cause                                                                                                | Fix                                                |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Plates at 0,0 or in the wrong place in GDAL/QGIS | ArcGIS stores georeferencing only in `.aux.xml`                                                      | Parse it and warp in GDAL (step 2)                 |
-| RMSE of hundreds of metres                       | Least squares on raw 3857 coordinates cubed (~10²⁰)                                                  | Normalise coordinates before fitting               |
-| "0 districts touch the mosaic"                   | OGR spatial filter in degrees against a file in LCC metres                                           | Transform the filter geometry into the layer's CRS |
-| `NoneType` after `Segmentize`                    | OGR geometry methods like `Segmentize`, `FlattenTo2D`, `TransformTo` work in place and return `None` | Don't assign the result                            |
-| A ring of missing imagery inside the AOI         | A neighbouring district's land poking in left a hole                                                 | `min_hole_km2` hole filling                        |
-| Overlay never appeared in MapLibre               | `map.loaded()` is false while tiles stream, and `load` had already fired                             | One `load` promise per map                         |
-| Story pins rendered as rotated arrows            | MapLibre positions markers with `transform` on the element, overwriting the CSS rotation             | Put the shape on an inner element                  |
-| 404s on a label service                          | Wrong Esri service path                                                                              | Labels from the OSM gazetteer instead              |
-| Blank "today" layer after editing the key        | Esri keys snapshot their settings                                                                    | Regenerate the key, redeploy                       |
+| Symptom | Cause | Fix |
+|---|---|---|
+| Plates at 0,0 or in the wrong place in GDAL/QGIS | ArcGIS stores georeferencing only in `.aux.xml` | Parse it and warp in GDAL (step 2) |
+| RMSE of hundreds of metres | Least squares on raw 3857 coordinates cubed (~10²⁰) | Normalise coordinates before fitting |
+| "0 districts touch the mosaic" | OGR spatial filter in degrees against a file in LCC metres | Transform the filter geometry into the layer's CRS |
+| `NoneType` after `Segmentize` | OGR geometry methods like `Segmentize`, `FlattenTo2D`, `TransformTo` work in place and return `None` | Don't assign the result |
+| A ring of missing imagery inside the AOI | A neighbouring district's land poking in left a hole | `min_hole_km2` hole filling |
+| Overlay never appeared in MapLibre | `map.loaded()` is false while tiles stream, and `load` had already fired | One `load` promise per map |
+| Story pins rendered as rotated arrows | MapLibre positions markers with `transform` on the element, overwriting the CSS rotation | Put the shape on an inner element |
+| 404s on a label service | Wrong Esri service path | Labels from the OSM gazetteer instead |
+| Blank "today" layer after editing the key | Esri keys snapshot their settings | Regenerate the key, redeploy |
 
 ---
 
 ## 11. Limitations and future work
 
-- **Not orthorectified.** A polynomial approximates the panoramic geometry; relief displacement in the Dangs hills
+* **Not orthorectified.** A polynomial approximates the panoramic geometry; relief displacement in the Dangs hills
   is not modelled. Next step: a CORONA panoramic camera model with a DEM (e.g. Copernicus GLO-30).
-- **Accuracy is uneven.** 3.6–10.2 m RMSE by plate; worst along strip ends. Independent check points (not used in
+* **Accuracy is uneven.** 3.6–10.2 m RMSE by plate; worst along strip ends. Independent check points (not used in
   the fit) would give an unbiased error estimate.
-- **Coverage gaps.** Parts of plates outside their GCP hull are dropped (e.g. `four_a` keeps 21 %); the
+* **Coverage gaps.** Parts of plates outside their GCP hull are dropped (e.g. `four_a` keeps 21 %); the
   north-west of `one_a` is open water in the Gulf of Khambhat with no control points.
-- **Coastline.** Shorelines and creeks have moved since 1967, so they do not line up and were never used as GCPs.
-- **Lossy web tiles.** WebP q85 for the web; lossless plate COGs are kept offline.
-- **Gazetteer completeness.** OpenStreetMap names only 312 places here; many villages are missing.
-- **Hosting.** The `r2.dev` URL is rate-limited and uncached; a custom domain in front of R2 adds Cloudflare's CDN cache.
-- **Analysis layer.** Quantified change (built-up area 1967 vs today, orchard expansion) from classified imagery.
+* **Coastline.** Shorelines and creeks have moved since 1967, so they do not line up and were never used as GCPs.
+* **Lossy web tiles.** WebP q85 for the web; lossless plate COGs are kept offline.
+* **Gazetteer completeness.** OpenStreetMap names only 312 places here; many villages are missing.
+* **Hosting.** The `r2.dev` URL is rate-limited and uncached; a custom domain in front of R2 adds Cloudflare's CDN cache.
+* **Analysis layer.** Quantified change (built-up area 1967 vs today, orchard expansion) from classified imagery.
 
 ---
 
@@ -525,28 +525,28 @@ Raster data (several GB) is not stored in git; tiles are served from Cloudflare 
 
 ## 14. Glossary
 
-| Term                         | Meaning                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| **CORONA**                   | US reconnaissance satellite programme (1960–72); film returned in capsules, declassified 1995 |
-| **GCP**                      | Ground control point: a pixel paired with its true map coordinate                             |
-| **RMSE**                     | Root-mean-square error of the fit at the GCPs, in ground metres                               |
-| **COG**                      | Cloud Optimized GeoTIFF: tiled GeoTIFF with overviews, readable piece-by-piece over HTTP      |
-| **VRT**                      | GDAL virtual raster: an XML recipe that references other files; no pixels copied              |
-| **Wallis filter**            | Local contrast/brightness normalisation to a target mean and standard deviation               |
-| **PMTiles**                  | Single-file tile archive with an internal index, read by range requests                       |
-| **Range request**            | HTTP request for a byte range of a file (`Range: bytes=a-b`, answered with 206)               |
-| **CORS**                     | Browser rule: a page may read data from another origin only if that origin allows it          |
-| **Referrer restriction**     | API key only accepted from listed web origins                                                 |
-| **Web Mercator (EPSG:3857)** | Projection used by web map tiles; distances stretched by 1/cos(latitude)                      |
-| **Gazetteer**                | A list of place names with coordinates                                                        |
+| Term | Meaning |
+|---|---|
+| **CORONA** | US reconnaissance satellite programme (1960–72); film returned in capsules, declassified 1995 |
+| **GCP** | Ground control point: a pixel paired with its true map coordinate |
+| **RMSE** | Root-mean-square error of the fit at the GCPs, in ground metres |
+| **COG** | Cloud Optimized GeoTIFF: tiled GeoTIFF with overviews, readable piece-by-piece over HTTP |
+| **VRT** | GDAL virtual raster: an XML recipe that references other files; no pixels copied |
+| **Wallis filter** | Local contrast/brightness normalisation to a target mean and standard deviation |
+| **PMTiles** | Single-file tile archive with an internal index, read by range requests |
+| **Range request** | HTTP request for a byte range of a file (`Range: bytes=a-b`, answered with 206) |
+| **CORS** | Browser rule: a page may read data from another origin only if that origin allows it |
+| **Referrer restriction** | API key only accepted from listed web origins |
+| **Web Mercator (EPSG:3857)** | Projection used by web map tiles; distances stretched by 1/cos(latitude) |
+| **Gazetteer** | A list of place names with coordinates |
 
 ---
 
 ## Credits and licence
 
-- 1967 imagery: courtesy of the U.S. Geological Survey (CORONA, Declassified Satellite Imagery 1).
-- Present-day imagery: Powered by Esri. Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.
-- District boundaries: Survey of India (display only).
-- Place names: © OpenStreetMap contributors (ODbL).
+* 1967 imagery: courtesy of the U.S. Geological Survey (CORONA, Declassified Satellite Imagery 1).
+* Present-day imagery: Powered by Esri. Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.
+* District boundaries: Survey of India (display only).
+* Place names: © OpenStreetMap contributors (ODbL).
 
 Code is released under the MIT licence (see [`LICENSE`](LICENSE)). The licences above apply to the data.

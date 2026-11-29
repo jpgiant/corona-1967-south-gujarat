@@ -3,7 +3,6 @@
 # ... except the code and docs (data, .gdb, exports and web_out never get committed)
 !/.gitignore
 !/README.md
-!/LICENSE
 !/pipeline/
 !/viewer/
 !/docs/
