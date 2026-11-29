@@ -6,6 +6,7 @@
 !/LICENSE
 !/pipeline/
 !/viewer/
+!/docs/
 
 # never commit these, wherever they appear
 __pycache__/
