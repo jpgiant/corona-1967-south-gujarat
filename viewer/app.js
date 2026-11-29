@@ -73,6 +73,16 @@
   if (C.DISTRICTS) credits.push(C.DISTRICTS_CREDIT || "District boundaries: Survey of India");
   credits.push(ATTRIBUTION);
   today.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: credits.join(" | ") }), "bottom-right");
+  // Phone: one-line credits; the full attribution opens from the (i) button
+  const shortCredits = ["Powered by Esri"];
+  if (C.PLACES) shortCredits.push("© OpenStreetMap");
+  shortCredits.push("USGS");
+  if (C.DISTRICTS) shortCredits.push("Survey of India");
+  $("credits-short-text").textContent = shortCredits.join(" | ");
+  $("credits-toggle").addEventListener("click", () => {
+    const open = mapsEl.classList.toggle("credits-open");
+    $("credits-toggle").setAttribute("aria-expanded", String(open));
+  });
   today.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   today.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   // Controls are moved into #maps so the clipped top map never covers them
@@ -164,13 +174,19 @@
 
   // ---------- stories ----------
   const list = $("stories");
+  const panel = $("panel");
   let current = -1;
   const pins = [];
   STORIES.forEach((s, i) => {
     const li = document.createElement("li");
     li.innerHTML = `<button type="button"><span class="num">${i + 1}</span>
       <span><span class="title">${esc(s.title)}</span><span class="text">${esc(s.text)}</span></span></button>`;
-    li.querySelector("button").addEventListener("click", () => selectStory(i));
+    li.querySelector("button").addEventListener("click", () => {
+      // Phone: tapping the current story toggles its full text
+      const reopen = i === current && !panel.classList.contains("expanded");
+      selectStory(i);
+      panel.classList.toggle("expanded", reopen);
+    });
     list.appendChild(li);
     [today, past].forEach((m) => {
       const el = document.createElement("button");
@@ -190,8 +206,13 @@
     current = (i + STORIES.length) % STORIES.length;
     list.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", j === current));
     pins.forEach((p) => p.el.classList.toggle("active", p.i === current));
+    panel.classList.remove("expanded");
+    updateCount();
     const s = STORIES[current];
     today.flyTo({ center: s.center, zoom: s.zoom, essential: true });
+  }
+  function updateCount() {
+    $("story-count").textContent = `STORY ${current + 1} / ${STORIES.length}`;
   }
   $("prev-story").addEventListener("click", () => selectStory(current - 1));
   $("next-story").addEventListener("click", () => selectStory(current + 1));
@@ -199,13 +220,23 @@
     list.querySelector("button").setAttribute("aria-current", "true"); // story 1 highlighted, no fly-to
     current = 0;
     pins.forEach((p) => p.el.classList.toggle("active", p.i === 0));
+    updateCount();
   }
 
   // ---------- search (client-side, over places.geojson) ----------
   if (C.PLACES) {
     const box = $("search"), input = $("search-input"), results = $("search-results");
+    const toggle = $("search-toggle");
     let places = [], shown = [], active = -1;
     box.hidden = false;
+    toggle.hidden = false;
+    // Phone: the search box opens from the top-bar icon
+    const setOpen = (open) => {
+      box.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) input.focus();
+    };
+    toggle.addEventListener("click", () => setOpen(!box.classList.contains("open")));
     fetch(C.DATA_BASE + "/" + C.PLACES).then((r) => r.json()).then((g) => {
       addPlaceLabels(g);
       places = g.features
@@ -214,7 +245,7 @@
     }).catch((e) => console.warn("places:", e));
 
     const close = () => { results.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
-    const go = (p) => { input.value = p.name; close(); today.flyTo({ center: p.at, zoom: 14, essential: true }); };
+    const go = (p) => { input.value = p.name; close(); setOpen(false); input.blur(); today.flyTo({ center: p.at, zoom: 14, essential: true }); };
     const render = () => {
       results.innerHTML = "";
       shown.forEach((p, i) => {
@@ -241,7 +272,7 @@
       if (e.key === "ArrowDown" && shown.length) { active = (active + 1) % shown.length; render(); e.preventDefault(); }
       else if (e.key === "ArrowUp" && shown.length) { active = (active - 1 + shown.length) % shown.length; render(); e.preventDefault(); }
       else if (e.key === "Enter" && shown.length) { go(shown[Math.max(active, 0)]); }
-      else if (e.key === "Escape") { close(); }
+      else if (e.key === "Escape") { close(); if (box.classList.contains("open")) { setOpen(false); toggle.focus(); } }
     });
     input.addEventListener("blur", close);
   }
