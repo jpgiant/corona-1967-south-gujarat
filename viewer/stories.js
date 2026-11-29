@@ -1,6 +1,5 @@
-// The stories shown in the side panel. Edit the text freely.
-// center = [longitude, latitude], zoom = 8 (whole area) to 16 (street level).
-// Check each center in the viewer and adjust: these are first guesses.
+// Story definitions for the side panel and map pins.
+// center: [lon, lat]; zoom: 8 (region) to 16 (street level).
 window.STORIES = [
   {
     title: "Surat: a city spills past its walls",
@@ -24,7 +23,7 @@ window.STORIES = [
   },
   {
     title: "Ukai: the Tapi valley before the reservoir",
-    text: "In 1967, work on the Ukai dam had only just begun. The photo shows the Tapi valley as it was before the reservoir filled it, drowning villages, forests and the old Vajpur fort.",
+    text: "In 1967, work on the Ukai dam had only just begun. The photo shows the Tapi valley as it was before the reservoir filled it, drowning villages and forests.",
     center: [73.70, 21.27], zoom: 11
   },
   {

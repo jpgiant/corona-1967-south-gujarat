@@ -22,7 +22,7 @@ def merc_to_lonlat(x, y):
 
 def valid_block_centres(ds):
     """Pixel/line centres of TIFF tiles that hold data. All-nodata tiles compress to
-    a few hundred bytes, so the byte count tells us which tiles are empty."""
+    a few hundred bytes, so the byte count identifies empty tiles."""
     b = ds.GetRasterBand(1)
     bx, by = b.GetBlockSize()
     nx, ny = math.ceil(ds.RasterXSize / bx), math.ceil(ds.RasterYSize / by)
@@ -32,7 +32,7 @@ def valid_block_centres(ds):
             sizes[j, i] = int(b.GetMetadataItem(f"BLOCK_SIZE_{i}_{j}", "TIFF") or 0)
     empty = sizes.min()
     jj, ii = np.nonzero(sizes > max(empty * 3, 1024))
-    # sample each data tile at its centre and corners so no z16 cell is skipped
+    # Sample each data tile at its centre and corners so no z16 cell is skipped
     offs = np.array([[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]])
     px = ((ii[:, None] + offs[None, :, 0]) * bx).ravel()
     ln = ((jj[:, None] + offs[None, :, 1]) * by).ravel()

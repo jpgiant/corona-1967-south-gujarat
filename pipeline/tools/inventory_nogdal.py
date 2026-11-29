@@ -1,5 +1,5 @@
-"""Header-only inventory WITHOUT GDAL (numpy only). Used once to audit the export;
-the pipeline's 01_inventory.py does the same with GDAL. Usage:
+"""Header-only inventory without GDAL (numpy only), for auditing the exports.
+01_inventory.py is the GDAL equivalent. Usage:
     python tools/inventory_nogdal.py <export_dir> <out.csv>
 """
 import csv, glob, json, math, os, struct, sys
@@ -51,7 +51,7 @@ def main(exp, out_csv):
         res = math.sqrt(abs((xs[1] - xs[0]) * (ys[2] - ys[0]) - (xs[2] - xs[0]) * (ys[1] - ys[0]))) / 100
         lat = math.degrees(2 * math.atan(math.exp(Y.mean() / 6378137)) - math.pi / 2)
         cells = set(zip(((X - ORIGIN) // tile_m).astype(int), ((-ORIGIN - Y) // tile_m).astype(int)))
-        # where the uncovered data would land if extrapolated (to see what is lost)
+        # Extrapolated position of data outside the GCP hull (to quantify what is dropped)
         Xo, Yo = warp_points(g, px[~ins], ln[~ins]) if (~ins).any() else (np.array([]), np.array([]))
         lonlat = lambda x, y: (round(math.degrees(x / 6378137), 4), round(math.degrees(2 * math.atan(math.exp(y / 6378137)) - math.pi / 2), 4))
         lo0, la0 = lonlat(X.min(), Y.min()); lo1, la1 = lonlat(X.max(), Y.max())

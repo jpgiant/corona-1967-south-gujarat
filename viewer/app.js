@@ -1,8 +1,7 @@
 /* Corona 1967 Explorer
- * Two synced MapLibre maps stacked on top of each other:
- *   map-today (bottom) = Esri World Imagery
- *   map-1967  (top)    = CORONA mosaic from PMTiles on R2, clipped by the swipe handle
- * Moving either map moves the other, so they always show the same place.
+ * Two stacked, view-synced MapLibre maps:
+ *   map-today (bottom)  Esri World Imagery
+ *   map-1967  (top)     CORONA mosaic (PMTiles on R2), clipped by the swipe handle
  */
 (function () {
   "use strict";
@@ -12,9 +11,9 @@
   const $ = (id) => document.getElementById(id);
   const mapsEl = $("maps");
 
-  if (!C) { notice("config.js is missing. Copy config.example.js to config.js."); return; }
+  if (!C) { notice("config.js not found (template: config.example.js)."); return; }
   const keyOk = C.ESRI_API_KEY && !C.ESRI_API_KEY.startsWith("PASTE");
-  if (!keyOk) notice("Add your Esri API key in config.js to see today's satellite view.");
+  if (!keyOk) notice("Esri API key missing in config.js; today's imagery is unavailable.");
 
   // ---------- data sources ----------
   const protocol = new pmtiles.Protocol();
@@ -29,7 +28,7 @@
     'Today: Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>. ' +
     'Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community';
 
-  // fonts for the place-name labels (MapLibre needs them as small .pbf files)
+  // Glyph PBFs for symbol labels
   const GLYPHS = C.GLYPHS || "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf";
 
   const todayStyle = {
@@ -51,7 +50,7 @@
       corona: { type: "raster", url: "pmtiles://" + pmUrl, tileSize: 256 }
     },
     layers: [
-      // no background layer: outside the 1967 coverage you see today's imagery underneath
+      // No background layer: the today map shows through outside the 1967 coverage
       { id: "corona", type: "raster", source: "corona" }
     ]
   };
@@ -61,13 +60,14 @@
     center: [73.0, 20.8], zoom: 8.5, minZoom: 7, maxZoom: 17,
     attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false
   };
-  const today = new maplibregl.Map({ container: "map-today", style: todayStyle, ...common });
+  // hash: view state in the URL (#zoom/lat/lon) for shareable links
+  const today = new maplibregl.Map({ container: "map-today", style: todayStyle, ...common, hash: true });
   const past = new maplibregl.Map({ container: "map-1967", style: pastStyle, ...common });
   [today, past].forEach((m) => m.touchZoomRotate.disableRotation());
   const todayReady = new Promise((res) => today.once("load", () => res(today)));
   const pastReady = new Promise((res) => past.once("load", () => res(past)));
 
-  // one fixed credit line, built from what this site actually shows
+  // Single attribution line, built from the layers enabled in config
   const credits = [];
   if (C.PLACES) credits.push("Place names © OpenStreetMap contributors");
   if (C.DISTRICTS) credits.push(C.DISTRICTS_CREDIT || "District boundaries: Survey of India");
@@ -75,10 +75,10 @@
   today.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: credits.join(" | ") }), "bottom-right");
   today.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   today.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
-  // Move the controls out of the bottom map so the top map never covers them.
+  // Controls are moved into #maps so the clipped top map never covers them
   mapsEl.appendChild(today.getContainer().querySelector(".maplibregl-control-container"));
 
-  // keep both maps on the same view
+  // Two-way view sync; the flag prevents feedback loops
   let syncing = false;
   function link(a, b) {
     a.on("move", () => {
@@ -91,13 +91,13 @@
   link(today, past);
   link(past, today);
 
-  // start on the 1967 coverage and keep people near it
+  // Fit to the archive bounds (unless the URL sets a view) and restrict panning to them
   archive.getHeader().then((h) => {
     const pad = 0.6;
     const bounds = [[h.minLon - pad, h.minLat - pad], [h.maxLon + pad, h.maxLat + pad]];
     today.setMaxBounds(bounds);
     past.setMaxBounds(bounds);
-    today.fitBounds([[h.minLon, h.minLat], [h.maxLon, h.maxLat]], { padding: 40, animate: false });
+    if (!location.hash) today.fitBounds([[h.minLon, h.minLat], [h.maxLon, h.maxLat]], { padding: 40, animate: false });
   }).catch((e) => console.warn("Could not read PMTiles header", e));
 
   today.on("error", (e) => console.warn("today map:", e.error || e));
@@ -149,8 +149,8 @@
   });
   applyCompare();
 
-  // ---------- overlays (added to both maps so they show on both sides) ----------
-  // run fn on each map once its style has loaded (works even if 'load' fired earlier)
+  // ---------- overlays (added to both maps) ----------
+  // Load promises instead of map.loaded(), which is false while tiles are still loading
   const both = (fn) => [todayReady, pastReady].forEach((p) => p.then(fn));
 
   if (C.DISTRICTS) {
@@ -177,7 +177,7 @@
       el.type = "button";
       el.className = "story-pin";
       el.setAttribute("aria-label", `Story ${i + 1}: ${s.title}`);
-      // MapLibre positions the marker with a CSS transform on el, so the teardrop shape goes on an inner element
+      // MapLibre positions markers via transform on el; the rotated pin shape needs an inner element
       el.innerHTML = `<span class="pin-shape"><span>${i + 1}</span></span>`;
       el.addEventListener("click", (ev) => { ev.stopPropagation(); selectStory(i); });
       new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat(s.center).addTo(m);
@@ -196,12 +196,12 @@
   $("prev-story").addEventListener("click", () => selectStory(current - 1));
   $("next-story").addEventListener("click", () => selectStory(current + 1));
   if (STORIES.length) {
-    list.querySelector("button").setAttribute("aria-current", "true"); // highlight story 1 without flying
+    list.querySelector("button").setAttribute("aria-current", "true"); // story 1 highlighted, no fly-to
     current = 0;
     pins.forEach((p) => p.el.classList.toggle("active", p.i === 0));
   }
 
-  // ---------- search (local list of places, no external service) ----------
+  // ---------- search (client-side, over places.geojson) ----------
   if (C.PLACES) {
     const box = $("search"), input = $("search-input"), results = $("search-results");
     let places = [], shown = [], active = -1;
@@ -246,7 +246,7 @@
     input.addEventListener("blur", close);
   }
 
-  // place names drawn from the same list as search (bigger places appear first as you zoom in)
+  // Place labels from the search gazetteer; rank-based filter by zoom
   function addPlaceLabels(g) {
     both((m) => {
       m.addSource("places", { type: "geojson", data: g });

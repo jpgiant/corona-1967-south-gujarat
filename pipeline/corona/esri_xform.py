@@ -1,16 +1,16 @@
 """Read the georeferencing that ArcGIS Pro stores in a raster's .aux.xml.
 
-When you georeference in ArcGIS Pro and press "Save" (not "Save as New"), the
-pixels are NOT resampled. Pro writes a <GeodataXform> into <raster>.aux.xml and
-applies it on the fly. GDAL ignores that block, so to GDAL the raster sits at
-its old (pre-georeferencing) position.
+Georeferencing saved in ArcGIS Pro with "Save" (not "Save as New") does not
+resample pixels. Pro writes a <GeodataXform> into <raster>.aux.xml and applies
+it on the fly. GDAL ignores that block, so to GDAL the raster sits at its
+pre-georeferencing position.
 
 The block is a chain of transforms: zero or more first-order (affine) steps
 from earlier rough moves/scales, then one polynomial fitted to control points
-(SourceGCPs -> TargetGCPs). We compose the affine steps with the raster's
-geotransform, convert each SourceGCP back to pixel/line, and hand the GCPs to
-gdalwarp with the same polynomial order. Same points + same least-squares
-model = the same placement you see in ArcGIS.
+(SourceGCPs -> TargetGCPs). The affine steps are composed with the raster's
+geotransform, each SourceGCP is converted back to pixel/line, and the GCPs are
+passed to gdalwarp with the same polynomial order. Same points + same
+least-squares model = the same placement as in ArcGIS.
 """
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def gcp_hull(georef: EsriGeoref) -> np.ndarray:
     """Convex hull of the GCPs in pixel/line space (counter-clockwise, monotone chain).
 
     A 3rd-order polynomial is only trustworthy inside the area its control points
-    surround; outside it, it bends away fast. We keep only that area.
+    surround; outside it, it diverges quickly. Only that area is kept.
     """
     pts = sorted(map(tuple, georef.gcps[:, :2]))
 

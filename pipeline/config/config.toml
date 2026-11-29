@@ -5,7 +5,7 @@ out_dir    = "../web_out"         # everything the pipeline writes
 plates_csv = "config/plates.csv"  # which files to use + USGS IDs
 
 [gdal]
-cachemax_mb    = 2048   # GDAL block cache. 2 GB is safe on a 16 GB machine.
+cachemax_mb    = 2048   # GDAL block cache (sized for 16 GB RAM)
 warp_memory_mb = 1024   # working buffer per gdalwarp call
 threads        = "ALL_CPUS"
 
@@ -23,7 +23,7 @@ tone_radius_m  = 3000      # Wallis neighbourhood size; smaller = flatter, large
 tone_strength  = 0.85      # 0 = off, 1 = full
 tone_max_gain  = 2.0       # cap on contrast stretch (stops calm sea turning into noise)
 tone_target_mean = 128     # brightness every neighbourhood is balanced to (0-255)
-tone_target_sd   = 52      # contrast; higher = punchier. Remove both lines to use the plates' median (flatter)
+tone_target_sd   = 52      # contrast; higher = punchier. Omit both targets to use the plates' median
 hist_reference = "pooled"  # "pooled" = average of all plates, or a file_stem to match everything to one plate
 hist_strength  = 0.8       # 0 = no matching, 1 = full matching
 stack_order    = "rmse"    # "rmse": best-fitting plates drawn on top; "csv": rows lower in plates.csv on top
@@ -33,12 +33,12 @@ jpeg_quality   = 85
 min_zoom = 8
 format   = "WEBP"          # WEBP keeps transparency outside the footprints; JPEG would paint it black
 quality  = 85
-avg_tile_kb = 12          # measured on a 3-plate test (WebP q75); only used by the step-1 estimate
+avg_tile_kb = 12          # from a 3-plate test (WebP q75); used only by the step-1 estimate
 
 [aoi]
 # Clip the web tiles to the study area (step 3b). Plate COGs and mosaic_cog.tif stay full coverage.
 enabled    = true
-boundaries = 'D:\Computer Science\GIS, Spatial Analytics snd Remote Sensing\QGIS\datasets\survey_of_india\State_District_Subdistrict_PAN INDIA\District_Subdistrict_PAN INDIA\District Boundary.shp'  # Survey of India districts; single quotes keep backslashes literal
+boundaries = 'D:\Computer Science\GIS, Spatial Analytics snd Remote Sensing\QGIS\datasets\survey_of_india\State_District_Subdistrict_PAN INDIA\District_Subdistrict_PAN INDIA\District Boundary.shp'  # Survey of India district polygons (local path); TOML literal string
 name_field = "DISTRICT"   # SOI column with the district name (SURAT, TAPI, VALSAD, NAVSARI, DANGS, DAMAN, DADRA AND NAGAR HAVELI)
 districts  = ["Surat", "Tapi", "Valsad", "Navsari", "The Dangs", "Daman", "Dadra and Nagar Haveli"]
 land_buffer_m = 2000    # keep this strip of neighbouring districts' land along the AOI border

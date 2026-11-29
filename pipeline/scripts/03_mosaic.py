@@ -3,7 +3,7 @@
     plate and across plates; "histogram" is one lookup table per plate
   - stack plates so the best-fitting ones are drawn on top (seams follow footprints)
   - write web_out/mosaic.vrt (instant, virtual) and web_out/mosaic_cog.tif (JPEG COG)
-  - write web_out/footprints.geojson (all plates, WGS84, for the web viewer)
+  - write web_out/footprints.geojson (all plates, WGS84)
 """
 import math
 import sys

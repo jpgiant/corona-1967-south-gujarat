@@ -13,7 +13,7 @@ AOI rule (all distances in UTM 43N metres, set in config [aoi]):
   -> other districts' land is removed, a thin strip along the border is kept,
      and sea / estuary / 1967 coastline next to the AOI stays.
 
-    python scripts\\03b_clip_aoi.py --check   only build + report the AOI (fast, run this first)
+    python scripts\\03b_clip_aoi.py --check   build and report the AOI only (fast)
     python scripts\\03b_clip_aoi.py           AOI + mosaic_aoi.vrt + footprints_aoi.geojson
 """
 import re
@@ -75,7 +75,7 @@ def load_districts(cfg, a):
     """Return (aoi_geoms {name: geom}, other_geoms [geom]) in UTM 43N, only near the mosaic."""
     path = (ROOT / a["boundaries"]).resolve()
     if not path.exists():
-        sys.exit(f"Boundary file not found: {path}\nDownload it first (see README, step 3b).")
+        sys.exit(f"Boundary file not found: {path} (see README, step 3b)")
     wanted = {}
     for d in a["districts"]:
         for alias in [d] + a.get("aliases", {}).get(d, []):

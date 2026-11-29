@@ -2,11 +2,11 @@
 
 Downloads named places (city, town, village, suburb, hamlet, ...) from OpenStreetMap
 through the Overpass API, keeps the ones inside the study area, and writes
-  web_out/osm_places_raw.json   the raw download (re-used next time, so OSM is asked only once)
+  web_out/osm_places_raw.json   raw Overpass response (cached)
   web_out/places.geojson        name + place type per point, WGS84, for the viewer
 
 Needs web_out/aoi/aoi_wgs84.geojson from step 3b.
-Data: (c) OpenStreetMap contributors, ODbL. The viewer shows that credit.
+Data: (c) OpenStreetMap contributors, ODbL (credited in the viewer).
 
     python scripts\\05_places.py             use the cached download if there is one
     python scripts\\05_places.py --refresh   download again from OpenStreetMap
@@ -78,12 +78,12 @@ def main():
         props = {"name": name, "place": place}
         local = tags.get("name:gu") or (tags.get("name") if tags.get("name") != name else None)
         if local:
-            props["name_local"] = local                     # e.g. the Gujarati spelling, also searchable later
+            props["name_local"] = local                     # e.g. Gujarati spelling; included in the search key
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "Point", "coordinates": [round(el["lon"], 5), round(el["lat"], 5)]}})
         counts[place] = counts.get(place, 0) + 1
 
-    # bigger places first, so they win when labels compete for space
+    # Larger places first, so they win label collisions
     rank = {t: i for i, t in enumerate(PLACE_TYPES)}
     feats.sort(key=lambda f: (rank.get(f["properties"]["place"], 99), f["properties"]["name"]))
 
