@@ -29,31 +29,30 @@
     'Today: Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>. ' +
     'Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community';
 
-  const labelsSource = () => ({ type: "raster", tiles: [withKey(C.ESRI_LABELS)], tileSize: 256, maxzoom: 19 });
+  // fonts for the place-name labels (MapLibre needs them as small .pbf files)
+  const GLYPHS = C.GLYPHS || "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf";
 
   const todayStyle = {
     version: 8,
+    glyphs: GLYPHS,
     sources: {
-      imagery: { type: "raster", tiles: [withKey(C.ESRI_IMAGERY)], tileSize: 256, maxzoom: 19, attribution: ATTRIBUTION },
-      labels: labelsSource()
+      imagery: { type: "raster", tiles: [withKey(C.ESRI_IMAGERY)], tileSize: 256, maxzoom: 19 }
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#1d2a33" } },
-      { id: "imagery", type: "raster", source: "imagery" },
-      { id: "labels", type: "raster", source: "labels" }
+      { id: "imagery", type: "raster", source: "imagery" }
     ]
   };
 
   const pastStyle = {
     version: 8,
+    glyphs: GLYPHS,
     sources: {
-      corona: { type: "raster", url: "pmtiles://" + pmUrl, tileSize: 256 },
-      labels: labelsSource()
+      corona: { type: "raster", url: "pmtiles://" + pmUrl, tileSize: 256 }
     },
     layers: [
       // no background layer: outside the 1967 coverage you see today's imagery underneath
-      { id: "corona", type: "raster", source: "corona" },
-      { id: "labels", type: "raster", source: "labels" }
+      { id: "corona", type: "raster", source: "corona" }
     ]
   };
 
@@ -65,8 +64,15 @@
   const today = new maplibregl.Map({ container: "map-today", style: todayStyle, ...common });
   const past = new maplibregl.Map({ container: "map-1967", style: pastStyle, ...common });
   [today, past].forEach((m) => m.touchZoomRotate.disableRotation());
+  const todayReady = new Promise((res) => today.once("load", () => res(today)));
+  const pastReady = new Promise((res) => past.once("load", () => res(past)));
 
-  today.addControl(new maplibregl.AttributionControl({ compact: false }), "bottom-right");
+  // one fixed credit line, built from what this site actually shows
+  const credits = [];
+  if (C.PLACES) credits.push("Place names © OpenStreetMap contributors");
+  if (C.DISTRICTS) credits.push(C.DISTRICTS_CREDIT || "District boundaries: Survey of India");
+  credits.push(ATTRIBUTION);
+  today.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: credits.join(" | ") }), "bottom-right");
   today.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   today.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   // Move the controls out of the bottom map so the top map never covers them.
@@ -144,46 +150,17 @@
   applyCompare();
 
   // ---------- overlays (added to both maps so they show on both sides) ----------
-  const both = (fn) => [today, past].forEach((m) => (m.loaded() ? fn(m) : m.once("load", () => fn(m))));
-  const setVis = (layer, on) => both((m) => m.getLayer(layer) && m.setLayoutProperty(layer, "visibility", on ? "visible" : "none"));
-
-  if (C.FOOTPRINTS) {
-    fetch(C.DATA_BASE + "/" + C.FOOTPRINTS).then((r) => r.json()).then((fp) => {
-      both((m) => {
-        m.addSource("fp", { type: "geojson", data: fp });
-        m.addLayer({ id: "fp-fill", type: "fill", source: "fp", layout: { visibility: "none" }, paint: { "fill-color": "#F2B45C", "fill-opacity": 0 } });
-        m.addLayer({ id: "fp-line", type: "line", source: "fp", layout: { visibility: "none" }, paint: { "line-color": "#F2B45C", "line-width": 2, "line-dasharray": [3, 2] } });
-        m.on("click", "fp-fill", (e) => {
-          const p = e.features[0].properties || {};
-          const date = C.PHOTO_DATE ? `<div>Taken in ${esc(C.PHOTO_DATE)}</div>` : "";
-          const id = p.usgs_entity ? `<div style="color:#9AA3AD;margin-top:4px">Original photo: ${esc(p.usgs_entity)}</div>` : "";
-          new maplibregl.Popup({ maxWidth: "260px" }).setLngLat(e.lngLat)
-            .setHTML(`<div class="popup-title">1967 CORONA photo</div>${date}${id}`).addTo(m);
-        });
-        m.on("mouseenter", "fp-fill", () => (m.getCanvas().style.cursor = "pointer"));
-        m.on("mouseleave", "fp-fill", () => (m.getCanvas().style.cursor = ""));
-      });
-    }).catch((e) => console.warn("footprints:", e));
-  }
-  $("lyr-footprints").addEventListener("change", (e) => { setVis("fp-fill", e.target.checked); setVis("fp-line", e.target.checked); });
+  // run fn on each map once its style has loaded (works even if 'load' fired earlier)
+  const both = (fn) => [todayReady, pastReady].forEach((p) => p.then(fn));
 
   if (C.DISTRICTS) {
-    $("lyr-districts-row").hidden = false;
     both((m) => {
       m.addSource("districts", { type: "geojson", data: C.DATA_BASE + "/" + C.DISTRICTS });
       m.addLayer({ id: "districts", type: "line", source: "districts", paint: { "line-color": "#FFFFFF", "line-opacity": 0.6, "line-width": 1.5, "line-dasharray": [4, 3] } });
     });
-    $("lyr-districts").addEventListener("change", (e) => setVis("districts", e.target.checked));
   }
 
-  $("lyr-labels").addEventListener("change", (e) => setVis("labels", e.target.checked));
 
-  const layersBtn = $("layers-btn"), layersPanel = $("layers-panel");
-  layersBtn.addEventListener("click", () => {
-    const open = layersPanel.hidden;
-    layersPanel.hidden = !open;
-    layersBtn.setAttribute("aria-expanded", open);
-  });
 
   // ---------- stories ----------
   const list = $("stories");
@@ -200,7 +177,8 @@
       el.type = "button";
       el.className = "story-pin";
       el.setAttribute("aria-label", `Story ${i + 1}: ${s.title}`);
-      el.innerHTML = `<span>${i + 1}</span>`;
+      // MapLibre positions the marker with a CSS transform on el, so the teardrop shape goes on an inner element
+      el.innerHTML = `<span class="pin-shape"><span>${i + 1}</span></span>`;
       el.addEventListener("click", (ev) => { ev.stopPropagation(); selectStory(i); });
       new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat(s.center).addTo(m);
       pins.push({ el, i });
@@ -229,9 +207,10 @@
     let places = [], shown = [], active = -1;
     box.hidden = false;
     fetch(C.DATA_BASE + "/" + C.PLACES).then((r) => r.json()).then((g) => {
+      addPlaceLabels(g);
       places = g.features
         .filter((f) => f.properties && f.properties.name && f.geometry && f.geometry.type === "Point")
-        .map((f) => ({ name: f.properties.name, key: f.properties.name.toLowerCase(), at: f.geometry.coordinates }));
+        .map((f) => ({ name: f.properties.name, key: (f.properties.name + " " + (f.properties.name_local || "")).toLowerCase(), at: f.geometry.coordinates }));
     }).catch((e) => console.warn("places:", e));
 
     const close = () => { results.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
@@ -265,6 +244,28 @@
       else if (e.key === "Escape") { close(); }
     });
     input.addEventListener("blur", close);
+  }
+
+  // place names drawn from the same list as search (bigger places appear first as you zoom in)
+  function addPlaceLabels(g) {
+    both((m) => {
+      m.addSource("places", { type: "geojson", data: g });
+      m.addLayer({
+        id: "labels", type: "symbol", source: "places",
+        filter: ["any",
+          ["match", ["get", "place"], ["city", "town"], true, false],
+          ["all", ["==", ["get", "place"], "village"], [">=", ["zoom"], 11]],
+          [">=", ["zoom"], 13]],
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Medium"],
+          "text-size": ["match", ["get", "place"], "city", 16, "town", 14, 12],
+          "text-padding": 4,
+          "symbol-sort-key": ["match", ["get", "place"], "city", 0, "town", 1, "village", 2, 3]
+        },
+        paint: { "text-color": "#FFFFFF", "text-halo-color": "rgba(0,0,0,0.85)", "text-halo-width": 1.5 }
+      });
+    });
   }
 
   // ---------- helpers ----------

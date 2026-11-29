@@ -80,7 +80,7 @@ button { font: inherit; color: inherit; }
 .badge { position: absolute; top: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(15,18,20,0.85); font-size: 13px; color: var(--muted); pointer-events: none; }
 .badge b { color: var(--text); }
 .badge.left { left: 16px; }
-.badge.right { right: 72px; }
+.badge.right { right: 16px; }
 .dot { width: 10px; height: 10px; border-radius: 5px; }
 .dot.amber { background: var(--amber); } .dot.blue { background: var(--blue); }
 .amber-text { color: var(--amber); }
@@ -97,12 +97,6 @@ button { font: inherit; color: inherit; }
 .fade { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; background: rgba(15,18,20,0.9); font-size: 13px; font-weight: 600; }
 .fade input { width: 220px; accent-color: var(--amber); }
 
-.layers { position: absolute; top: 16px; right: 16px; z-index: 8; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.layers > button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: #171B1F; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.layers > button[aria-expanded="true"] { background: #2A3138; }
-.layers-panel { width: 240px; background: #171B1F; border: 1px solid var(--line-2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; font-size: 14px; }
-.layers-panel label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
-.layers-panel input { width: 18px; height: 18px; accent-color: var(--amber); }
 
 /* controls were moved out of the bottom map (see app.js); keep them above both maps */
 .maps > .maplibregl-control-container > div { z-index: 7; }
@@ -119,10 +113,11 @@ button { font: inherit; color: inherit; }
 .maplibregl-popup-close-button { color: var(--faint); font-size: 18px; width: 32px; height: 32px; }
 .popup-title { font-weight: 600; color: var(--amber); margin-bottom: 4px; }
 
-.story-pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #2A3138; border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-.story-pin span { transform: rotate(45deg); font-size: 13px; font-weight: 600; color: var(--text); }
-.story-pin.active { background: var(--amber); }
-.story-pin.active span { color: var(--bg); }
+.story-pin { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
+.story-pin .pin-shape { width: 30px; height: 30px; margin-bottom: 4px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #2A3138; border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+.story-pin .pin-shape span { transform: rotate(45deg); font-size: 13px; font-weight: 600; color: var(--text); }
+.story-pin.active .pin-shape { background: var(--amber); }
+.story-pin.active .pin-shape span { color: var(--bg); }
 
 /* ---------- phone ---------- */
 @media (max-width: 760px) {
@@ -136,7 +131,7 @@ button { font: inherit; color: inherit; }
   .stories button[aria-current="true"] { display: flex; border: 0; background: transparent; padding: 0; }
   .pager { display: flex; }
   .badge { top: 12px; font-size: 12px; }
-  .badge.left { left: 12px; } .badge.right { right: 64px; }
+  .badge.left { left: 12px; } .badge.right { right: 12px; }
   .badge .long { display: none; }
   .fade input { width: 150px; }
 }

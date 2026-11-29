@@ -47,6 +47,13 @@ Plate COGs and `mosaic_cog.tif` keep full coverage.
 Rule: other districts' land is removed except a `land_buffer_m` strip along the border; sea within
 `sea_buffer_m` of the AOI is kept, because the 1967 coast and estuaries differ from today's boundaries.
 
+## Step 5: place names (search + labels)
+
+`python scripts\05_places.py` downloads named places from OpenStreetMap (Overpass API) once,
+keeps those inside `web_out/aoi/aoi_wgs84.geojson`, and writes `web_out/places.geojson`
+(`name`, `place`, optional `name_local`). The raw download is cached in `web_out/osm_places_raw.json`;
+use `--refresh` to download again. Data © OpenStreetMap contributors (ODbL).
+
 ## Why step 2 exists: the exports are not rectified yet
 
 ArcGIS Pro's Georeference "Save" does not resample pixels. It writes the transformation
